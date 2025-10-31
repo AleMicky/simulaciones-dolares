@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Simulaciones — Dólar en Bolivia</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <main class="container">
+    <header class="head card">
+      <div>
+        <h1>Simulaciones — Dólar en Bolivia</h1>
+        <p class="muted">Modelos: <b>Eventos Discretos</b>, <b>Dinámica de Sistemas</b> y <b>Agentes</b>. Sin dependencias externas.</p>
+      </div>
+      <div class="badges">
+        <span class="badge">Precio base por defecto: 6.96</span>
+        <span class="badge">Paralelo (ref. expectativa): 12.04</span>
+      </div>
+    </header>
+
+    <section class="grid">
+      <!-- Parámetros comunes -->
+      <section class="card">
+        <h2>Parámetros comunes</h2>
+
+        <div class="control">
+          <label>Precio base (Bs/USD)</label>
+          <input id="pbase" type="range" min="6.5" max="14" step="0.01">
+          <output id="pbaseVal" class="mono"></output>
+        </div>
+
+        <div class="control">
+          <label>Horizonte (días)</label>
+          <input id="horizon" type="range" min="60" max="720" step="10">
+          <output id="horizonVal" class="mono"></output>
+        </div>
+
+        <div class="control">
+          <label>Choque de expectativa (±%)</label>
+          <input id="newsShock" type="range" min="-20" max="20" step="1">
+          <output id="newsShockVal" class="mono"></output>
+        </div>
+
+        <h3 class="sub">Oferta diaria por ciudad (USD)</h3>
+        <div id="city-offer" class="vstack gap"></div>
+        <div class="row between mt label-row">
+          <span class="muted">Total oferta/día</span>
+          <b id="total-offer" class="mono"></b>
+        </div>
+        <div class="mt row gap">
+          <button id="btn-reset-cities" class="btn">Restablecer</button>
+          <button id="btn-run" class="btn primary">Correr simulación</button>
+        </div>
+      </section>
+
+      <!-- Selector de modelo -->
+      <section class="card">
+        <h2>Modelo</h2>
+        <div class="tabs row gap">
+          <button data-tab="des" class="tab active">Eventos discretos</button>
+          <button data-tab="sd"  class="tab">Dinámica</button>
+          <button data-tab="abm" class="tab">Agentes</button>
+        </div>
+
+        <!-- DES -->
+        <div data-pane="des" class="pane">
+          <p class="muted small">Colas y atención por cajas; el precio puede subir con la espera/escasez.</p>
+          <div class="control">
+            <label>Llegadas (clientes/h)</label>
+            <input id="lambda" type="range" min="10" max="400" step="5">
+            <output id="lambdaVal" class="mono"></output>
+          </div>
+          <div class="control">
+            <label>Servicio (clientes/h)</label>
+            <input id="mu" type="range" min="20" max="600" step="5">
+            <output id="muVal" class="mono"></output>
+          </div>
+          <div class="control">
+            <label>Sensibilidad precio a cola</label>
+            <input id="kq" type="range" min="0" max="0.05" step="0.001">
+            <output id="kqVal" class="mono"></output>
+          </div>
+        </div>
+
+        <!-- SD -->
+        <div data-pane="sd" class="pane hidden">
+          <p class="muted small">Precio reacciona a exceso de demanda y expectativas.</p>
+          <div class="control">
+            <label>Elasticidad demanda (ε)</label>
+            <input id="elas" type="range" min="0.2" max="2.0" step="0.05">
+            <output id="elasVal" class="mono"></output>
+          </div>
+          <div class="control">
+            <label>Ajuste de precio (α)</label>
+            <input id="alpha" type="range" min="0.001" max="0.2" step="0.001">
+            <output id="alphaVal" class="mono"></output>
+          </div>
+          <div class="control">
+            <label>Anclaje expectativas (β)</label>
+            <input id="beta" type="range" min="0.01" max="0.6" step="0.01">
+            <output id="betaVal" class="mono"></output>
+          </div>
+        </div>
+
+        <!-- ABM -->
+        <div data-pane="abm" class="pane hidden">
+          <p class="muted small">Agentes: hogares, importadores y especuladores con reglas simples.</p>
+          <div class="control">
+            <label>Agentes totales</label>
+            <input id="nAgents" type="range" min="100" max="3000" step="50">
+            <output id="nAgentsVal" class="mono"></output>
+          </div>
+          <div class="control">
+            <label>Intensidad momentum (γ)</label>
+            <input id="gamma" type="range" min="0" max="1" step="0.02">
+            <output id="gammaVal" class="mono"></output>
+          </div>
+          <div class="control">
+            <label>Ruido idiosincrático</label>
+            <input id="noise" type="range" min="0" max="1" step="0.02">
+            <output id="noiseVal" class="mono"></output>
+          </div>
+        </div>
+      </section>
+
+      <!-- Métricas -->
+      <section class="card">
+        <h2>Métricas</h2>
+        <ul id="metrics" class="vstack gap"></ul>
+        <p class="muted tiny">Consejo: prueba cambiar el choque de expectativa y compara la volatilidad.</p>
+      </section>
+    </section>
+
+    <!-- Gráficos -->
+    <section class="grid">
+      <section class="card span2">
+        <div class="row between">
+          <h2>Precio (Bs/USD)</h2>
+          <div class="legend">
+            <span class="dot" style="--c:#1f6feb"></span> Simulación
+            <span class="dot" style="--c:#7c3aed"></span> Expectativa
+          </div>
+        </div>
+        <canvas id="priceChart" width="1200" height="340" aria-label="Gráfico del precio"></canvas>
+      </section>
+
+      <section class="card span2">
+        <div class="row between">
+          <h2>Flujos: Oferta y Demanda (USD/día)</h2>
+          <div class="legend">
+            <span class="dot" style="--c:#10b981"></span> Oferta
+            <span class="dot" style="--c:#ef4444"></span> Demanda
+          </div>
+        </div>
+        <canvas id="flowChart" width="1200" height="240" aria-label="Gráfico de flujos"></canvas>
+      </section>
+    </section>
+
+    <!-- EXPLICACIONES -->
+    <section class="card explain">
+      <h2>Explicaciones</h2>
+
+      <details open>
+        <summary><b>Evento Discreto (DES) — Flujos de Compra/Venta</b></summary>
+        <p>El tiempo avanza <i>por eventos</i>. Se agenda la próxima <b>llegada</b> (t = ahora + Exp(λ)). Si hay caja libre, comienza la <b>atención</b> y se agenda el <b>fin de atención</b> (t + Exp(μ)). Si no hay stock, se produce <b>rechazo</b>. Con colas largas o escasez, el precio puede subir con un <b>markup</b>.</p>
+      </details>
+
+      <details>
+        <summary><b>Dinámica de Sistemas (SD)</b></summary>
+        <p>El precio se ajusta por el <b>exceso de demanda</b> (α) y por el <b>anclaje a expectativas</b> (β). La demanda responde al cociente expectativa/precio (elasticidad ε).</p>
+      </details>
+
+      <details>
+        <summary><b>Agentes (ABM)</b></summary>
+        <p>Hogares, importadores y especuladores deciden comprar con probabilidad que depende de <b>momentum</b>, diferencia expectativa–precio y <b>ruido</b>. El agregado produce emergencias como ráfagas de compras.</p>
+      </details>
+
+      <details>
+        <summary><b>Parámetros</b></summary>
+        <ul>
+          <li><b>λ</b>: llegadas/h; <b>μ</b>: atenciones/h por caja (aquí consolidado).</li>
+          <li><b>α</b>: sensibilidad del precio al desequilibrio; <b>β</b>: rapidez con que la expectativa sigue al precio.</li>
+          <li><b>γ</b>: peso del momentum en decisiones de agentes; <b>ruido</b>: variación idiosincrática.</li>
+          <li><b>Choque de expectativa</b>: cambia E[P] inicialmente ±% (noticias).</li>
+        </ul>
+      </details>
+    </section>
+
+    <footer class="muted tiny center mt2">
+      Guarda esta página como PDF si la necesitas para entrega.
+    </footer>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
